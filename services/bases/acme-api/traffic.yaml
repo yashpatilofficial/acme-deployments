@@ -1,0 +1,44 @@
+# Canary = two Deployments (track=stable|canary) behind one Service; Istio splits by subset.
+# The weights live in the overlay (release patch) so a rollout and a rollback are both Git diffs.
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: acme-api
+spec:
+  host: acme-api
+  trafficPolicy:
+    connectionPool:
+      http: { http1MaxPendingRequests: 100, maxRequestsPerConnection: 100 }
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 10s
+      baseEjectionTime: 30s
+  subsets:
+    - name: stable
+      labels: { track: stable }
+    - name: canary
+      labels: { track: canary }
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: acme-api
+spec:
+  hosts:
+    - api.acme.localtest.me
+    - acme-api
+  gateways:
+    - istio-ingress/public
+    - mesh
+  http:
+    - name: primary
+      route:
+        - destination: { host: acme-api, subset: stable, port: { number: 8080 } }
+          weight: 100
+        - destination: { host: acme-api, subset: canary, port: { number: 8080 } }
+          weight: 0
+      timeout: 5s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,unavailable,503

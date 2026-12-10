@@ -1,0 +1,9 @@
+# Namespace labels the platform sets on tenant namespaces (acme-platform tenants/acme/namespace.yaml),
+# so the CLI evaluates the same namespaceSelector the cluster does.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaceSelector:
+  - name: acme
+    labels:
+      acme.io/tenant: "true"
+      istio-injection: enabled

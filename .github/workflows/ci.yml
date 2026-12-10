@@ -1,0 +1,23 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # The image updater dispatches this on its branch: PRs opened with GITHUB_TOKEN do not trigger workflows.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifests:
+    uses: yashpatilofficial/acme-gha-workflows/.github/workflows/k8s-validate.yml@v1
+    with:
+      overlays: '["services/overlays/dev"]'
+      policy-values: ci/kyverno-values.yaml
+
+  release-state:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ./scripts/check-release.sh
