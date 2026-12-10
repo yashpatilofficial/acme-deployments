@@ -1,0 +1,64 @@
+# Release state for dev. scripts/release.sh keeps this in step with the image tags in kustomization.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acme-api
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: VERSION
+              value: "20261210-5001cc6c"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acme-api-canary
+spec:
+  replicas: 0
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: VERSION
+              value: "20261210-5001cc6c"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acme-worker
+spec:
+  template:
+    spec:
+      containers:
+        - name: app
+          env:
+            - name: VERSION
+              value: "20261210-5001cc6c"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: acme-api
+spec:
+  hosts:
+    - api.acme.localtest.me
+    - acme-api
+  gateways:
+    - istio-ingress/public
+    - mesh
+  http:
+    - name: primary
+      route:
+        - destination: {host: acme-api, subset: stable, port: {number: 8080}}
+          weight: 100
+        - destination: {host: acme-api, subset: canary, port: {number: 8080}}
+          weight: 0
+      timeout: 5s
+      retries:
+        attempts: 2
+        perTryTimeout: 2s
+        retryOn: connect-failure,refused-stream,unavailable,503

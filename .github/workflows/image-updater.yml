@@ -1,0 +1,77 @@
+# Pull-based promotion: this repo polls GHCR for new signed builds of acme-app and opens a canary PR.
+# The app repo holds no credentials for this repo; only GITHUB_TOKEN is used here.
+name: image-updater
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+  id-token: none
+
+concurrency:
+  group: image-updater
+  cancel-in-progress: false
+
+jobs:
+  canary:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: find newest signed build
+        id: find
+        run: |
+          set -euo pipefail
+          newest() {
+            local repo=$1 token
+            token=$(curl -fsS "https://ghcr.io/token?scope=repository:yashpatilofficial/$repo:pull" | jq -r .token)
+            curl -fsS -H "Authorization: Bearer $token" "https://ghcr.io/v2/yashpatilofficial/$repo/tags/list?n=1000" \
+              | jq -r '.tags[]' | grep -E '^[0-9]{8}-[0-9a-f]{8}$' | sort | tail -1
+          }
+          api=$(newest acme-api); worker=$(newest acme-worker)
+          current=$(yq '.images[] | select(.name == "acme-api-canary") | .newTag' services/overlays/dev/kustomization.yaml)
+          echo "newest api=$api worker=$worker, current canary=$current"
+          # Both images come from the same commit; only roll when both exist.
+          if [ "$api" != "$worker" ] || [ "$api" = "$current" ] || [[ "$api" < "$current" ]]; then
+            echo "tag=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          for repo in acme-api acme-worker; do
+            cosign verify "ghcr.io/yashpatilofficial/$repo:$api" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+              --certificate-identity-regexp '^https://github\.com/yashpatilofficial/acme-gha-workflows/\.github/workflows/container-publish\.yml@refs/(tags/v1.*|heads/main)$' \
+              --certificate-github-workflow-repository yashpatilofficial/acme-app > /dev/null
+          done
+          echo "tag=$api" >> "$GITHUB_OUTPUT"
+
+      - name: stage canary
+        if: steps.find.outputs.tag != ''
+        run: ./scripts/release.sh canary "${{ steps.find.outputs.tag }}" 10
+
+      - name: open pull request
+        id: pr
+        if: steps.find.outputs.tag != ''
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: release/dev-${{ steps.find.outputs.tag }}
+          title: "dev: canary ${{ steps.find.outputs.tag }} at 10%"
+          commit-message: "dev: canary ${{ steps.find.outputs.tag }} at 10%"
+          body: |
+            New signed build of [acme-app](https://github.com/yashpatilofficial/acme-app) (`${{ steps.find.outputs.tag }}`), signature verified with cosign.
+
+            - acme-api: canary track at 10% of traffic
+            - acme-worker: rolled directly (Kafka consumers in one group cannot be weight-split)
+
+            After merge, watch **Acme / Golden signals → Traffic by version**, then `./scripts/release.sh promote` (or `abort`) in a follow-up PR. Rollback = revert this PR.
+          labels: release
+          delete-branch: true
+
+      - name: run CI on the release branch
+        if: steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "release/dev-${{ steps.find.outputs.tag }}"

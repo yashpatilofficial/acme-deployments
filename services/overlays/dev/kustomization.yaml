@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: acme
+resources:
+  - ../../bases/acme-api
+  - ../../bases/acme-worker
+# Image tags change only through scripts/release.sh (run by the image-updater workflow or by hand).
+images:
+  - name: acme-api-stable
+    newName: ghcr.io/yashpatilofficial/acme-api
+    newTag: 20261210-5001cc6c
+  - name: acme-api-canary
+    newName: ghcr.io/yashpatilofficial/acme-api
+    newTag: 20261210-5001cc6c
+  - name: acme-worker-stable
+    newName: ghcr.io/yashpatilofficial/acme-worker
+    newTag: 20261210-5001cc6c
+patches:
+  - path: release.yaml
+  - target: {kind: ExternalSecret, name: acme-api-env}
+    patch: '[{"op": "replace", "path": "/spec/dataFrom/0/extract/key", "value": "acme/dev/acme-api"}]'
+  - target: {kind: ExternalSecret, name: acme-worker-env}
+    patch: '[{"op": "replace", "path": "/spec/dataFrom/0/extract/key", "value": "acme/dev/acme-worker"}]'
