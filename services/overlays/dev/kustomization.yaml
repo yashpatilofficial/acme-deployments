@@ -8,7 +8,7 @@ resources:
 images:
   - name: acme-api-stable
     newName: ghcr.io/yashpatilofficial/acme-api
-    newTag: 20261211-3f1bc4e0
+    newTag: 20261211-c016580d
   - name: acme-api-canary
     newName: ghcr.io/yashpatilofficial/acme-api
     newTag: 20261211-c016580d
