@@ -10,14 +10,14 @@ spec:
         - name: app
           env:
             - name: VERSION
-              value: "20261211-3f1bc4e0"
+              value: "20261211-c016580d"
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: acme-api-canary
 spec:
-  replicas: 1
+  replicas: 0
   template:
     spec:
       containers:
@@ -54,9 +54,9 @@ spec:
     - name: primary
       route:
         - destination: {host: acme-api, subset: stable, port: {number: 8080}}
-          weight: 90
+          weight: 100
         - destination: {host: acme-api, subset: canary, port: {number: 8080}}
-          weight: 10
+          weight: 0
       timeout: 5s
       retries:
         attempts: 2
