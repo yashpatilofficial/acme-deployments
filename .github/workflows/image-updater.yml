@@ -9,7 +9,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write
   id-token: none
 
 concurrency:
@@ -53,7 +52,6 @@ jobs:
         run: ./scripts/release.sh canary "${{ steps.find.outputs.tag }}" 10
 
       - name: open pull request
-        id: pr
         if: steps.find.outputs.tag != ''
         uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
         with:
@@ -66,12 +64,9 @@ jobs:
             - acme-api: canary track at 10% of traffic
             - acme-worker: rolled directly (Kafka consumers in one group cannot be weight-split)
 
+            CI for this PR waits for approval (it was opened by the bot): approve the held `ci` run, which branch protection requires, then merge.
+
             After merge, watch **Acme / Golden signals → Traffic by version**, then `./scripts/release.sh promote` (or `abort`) in a follow-up PR. Rollback = revert this PR.
           labels: release
           delete-branch: true
 
-      - name: run CI on the release branch
-        if: steps.pr.outputs.pull-request-number != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref "release/dev-${{ steps.find.outputs.tag }}"
