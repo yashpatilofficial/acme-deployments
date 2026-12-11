@@ -31,7 +31,8 @@ release.sh promote (PR)   or   release.sh abort / git revert (PR)
 ```
 
 - **Pull, not push.** The app repo has no token for this repo. The updater uses only this repo's
-  `GITHUB_TOKEN`, and it dispatches CI on its own branch because PRs opened with that token do not trigger workflows.
+  `GITHUB_TOKEN`. GitHub holds CI on bot-opened PRs until the owner approves the run, so approving it is the
+  human gate before the canary merges (a dispatched run would not count toward branch protection).
 - **Signed or nothing.** The updater runs `cosign verify` and checks the issuer, the shared publish workflow identity and the
   source repository. In the cluster, Kyverno verifies the same signature at admission. Kyverno 1.20 cannot match the
   source-repository claim, so the registry allow-list (`ghcr.io/yashpatilofficial/*`) covers that part.

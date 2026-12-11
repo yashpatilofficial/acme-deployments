@@ -3,8 +3,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The image updater dispatches this on its branch: PRs opened with GITHUB_TOKEN do not trigger workflows.
-  workflow_dispatch:
 
 permissions:
   contents: read
