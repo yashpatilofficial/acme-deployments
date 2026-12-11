@@ -10,7 +10,7 @@ spec:
         - name: app
           env:
             - name: VERSION
-              value: "20261210-5001cc6c"
+              value: "20261211-3f1bc4e0"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -24,7 +24,7 @@ spec:
         - name: app
           env:
             - name: VERSION
-              value: "20261210-5001cc6c"
+              value: "20261211-3f1bc4e0"
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -37,7 +37,7 @@ spec:
         - name: app
           env:
             - name: VERSION
-              value: "20261210-5001cc6c"
+              value: "20261211-3f1bc4e0"
 ---
 apiVersion: networking.istio.io/v1
 kind: VirtualService
