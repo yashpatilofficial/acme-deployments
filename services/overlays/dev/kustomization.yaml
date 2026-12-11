@@ -11,10 +11,10 @@ images:
     newTag: 20261211-3f1bc4e0
   - name: acme-api-canary
     newName: ghcr.io/yashpatilofficial/acme-api
-    newTag: 20261211-3f1bc4e0
+    newTag: 20261211-c016580d
   - name: acme-worker-stable
     newName: ghcr.io/yashpatilofficial/acme-worker
-    newTag: 20261211-3f1bc4e0
+    newTag: 20261211-c016580d
 patches:
   - path: release.yaml
   - target: {kind: ExternalSecret, name: acme-api-env}
